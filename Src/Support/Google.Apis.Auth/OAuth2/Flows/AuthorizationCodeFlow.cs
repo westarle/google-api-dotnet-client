@@ -1,4 +1,4 @@
-﻿/*
+/*
 Copyright 2013 Google Inc
 
 Licensed under the Apache License, Version 2.0 (the "License");
@@ -54,8 +54,8 @@ namespace Google.Apis.Auth.OAuth2.Flows
             /// </summary>
             public IAccessMethod AccessMethod { get; set; }
 
-            /// <summary>Gets the token server URL.</summary>
-            public string TokenServerUrl { get; private set; }
+            /// <summary>Gets or sets the token server URL.</summary>
+            public string TokenServerUrl { get; set; }
 
             /// <summary>Gets or sets the authorization server URL.</summary>
             public string AuthorizationServerUrl { get; private set; }

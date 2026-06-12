@@ -1,4 +1,4 @@
-﻿/*
+/*
 Copyright 2015 Google Inc
 
 Licensed under the Apache License, Version 2.0 (the "License");
@@ -389,6 +389,24 @@ ZUp8AsbVqF6rbLiiUfJMo2btGclQu4DEVyS+ymFA65tXDLUuR9EDqJYdqHNZJ5B8
         {
             var credential = CredentialFactory.FromJson<UserCredential>(FakeUserCredentialFileContents).ToGoogleCredential();
             Assert.False(credential.IsCreateScopedRequired);
+        }
+
+        [Fact]
+        public void FromJson_UserCredential_CustomTokenUri()
+        {
+            var customUserCredentialFileContents = @"{
+""client_id"": ""CLIENT_ID"",
+""client_secret"": ""CLIENT_SECRET"",
+""refresh_token"": ""REFRESH_TOKEN"",
+""project_id"": ""PROJECT_ID"",
+""quota_project_id"": ""QUOTA_PROJECT"",
+""token_uri"": ""https://custom-token-uri.example.com/token"",
+""type"": ""authorized_user""}";
+
+            var credential = CredentialFactory.FromJson<UserCredential>(customUserCredentialFileContents);
+            Assert.IsType<UserCredential>(credential);
+            var flow = Assert.IsType<GoogleAuthorizationCodeFlow>(credential.Flow);
+            Assert.Equal("https://custom-token-uri.example.com/token", flow.TokenServerUrl);
         }
 
         [Fact]

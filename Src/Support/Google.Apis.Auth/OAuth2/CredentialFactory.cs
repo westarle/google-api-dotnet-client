@@ -316,6 +316,11 @@ public static class CredentialFactory
             ProjectId = credentialParameters.ProjectId
         };
 
+        if (!string.IsNullOrEmpty(credentialParameters.TokenUri))
+        {
+            initializer.TokenServerUrl = credentialParameters.TokenUri;
+        }
+
         var flow = new GoogleAuthorizationCodeFlow(initializer);
 
         return new UserCredential(flow, "ApplicationDefaultCredentials", token, credentialParameters.QuotaProject);
