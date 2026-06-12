@@ -1,4 +1,4 @@
-﻿/*
+/*
 Copyright 2020 Google Inc
 
 Licensed under the Apache License, Version 2.0 (the "License");
@@ -150,6 +150,11 @@ namespace Google.Apis.Auth.Tests.OAuth2
 
         protected override async Task<HttpResponseMessage> SendAsyncCore(HttpRequestMessage request, CancellationToken taskCancellationToken)
         {
+            if (request.RequestUri.Host == "169.254.169.254" || request.RequestUri.Host == "metadata.google.internal" || request.RequestUri.AbsolutePath.Contains("computeMetadata"))
+            {
+                Assert.True(request.Headers.Contains("Metadata-Flavor"), "Mandatory Metadata-Flavor header is missing.");
+                Assert.Contains("Google", request.Headers.GetValues("Metadata-Flavor"));
+            }
 
             LatestRequestContent = request?.Content is null ? null : await request.Content.ReadAsStringAsync();
 
