@@ -1,4 +1,4 @@
-﻿/*
+/*
 Copyright 2014 Google Inc
 
 Licensed under the Apache License, Version 2.0 (the "License");
@@ -359,7 +359,7 @@ namespace Google.Apis.Auth.OAuth2
 
         #region ITokenAccessWithHeaders implementation
         /// <inheritdoc />
-        public async Task<AccessTokenWithHeaders> GetAccessTokenWithHeadersForRequestAsync(string authUri = null, CancellationToken cancellationToken = default)
+        public virtual async Task<AccessTokenWithHeaders> GetAccessTokenWithHeadersForRequestAsync(string authUri = null, CancellationToken cancellationToken = default)
         {
             string token = await GetAccessTokenForRequestAsync(authUri, cancellationToken).ConfigureAwait(false);
             return new AccessTokenWithHeaders.Builder { QuotaProject = QuotaProject }.Build(token);

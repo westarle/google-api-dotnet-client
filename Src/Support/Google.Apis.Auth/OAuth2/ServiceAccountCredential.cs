@@ -1,4 +1,4 @@
-﻿/*
+/*
 Copyright 2013 Google Inc
 
 Licensed under the Apache License, Version 2.0 (the "License");
@@ -325,6 +325,24 @@ namespace Google.Apis.Auth.OAuth2
             // See: https://google.aip.dev/auth/4111
             string jwtKey = HasExplicitScopes ? ScopedTokenCacheKey : authUri;
             return await GetOrCreateJwtAccessTokenAsync(authUri, jwtKey).ConfigureAwait(false);
+        }
+
+        /// <inheritdoc/>
+        public override async Task<AccessTokenWithHeaders> GetAccessTokenWithHeadersForRequestAsync(string authUri = null, CancellationToken cancellationToken = default)
+        {
+            if (!HasExplicitScopes && authUri == null)
+            {
+                throw new GoogleApiException(TokenServerUrl, "Invalid OAuth scope or ID token audience provided. " +
+                    "A valid authUri and/or OAuth scope is required to proceed.");
+            }
+            if (User != null || (HasExplicitScopes && !UseJwtAccessWithScopes))
+            {
+                return await base.GetAccessTokenWithHeadersForRequestAsync(authUri, cancellationToken).ConfigureAwait(false);
+            }
+
+            string jwtKey = HasExplicitScopes ? ScopedTokenCacheKey : authUri;
+            string token = await GetOrCreateJwtAccessTokenAsync(authUri, jwtKey).ConfigureAwait(false);
+            return new AccessTokenWithHeaders.Builder { QuotaProject = QuotaProject, CredentialType = "jwt" }.Build(token);
         }
 
         /// <inheritdoc/>

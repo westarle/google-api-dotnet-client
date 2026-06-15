@@ -1,4 +1,4 @@
-﻿/*
+/*
 Copyright 2019 Google Inc
 
 Licensed under the Apache License, Version 2.0 (the "License");
@@ -33,6 +33,7 @@ namespace Google.Apis.Auth.OAuth2
     public sealed class AccessTokenWithHeaders
     {
         private const string QuotaProjectHeaderName = "x-goog-user-project";
+        private const string ApiClientHeaderName = "x-goog-api-client";
         private static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> s_emptyHeaders = 
             new ReadOnlyDictionary<string, IReadOnlyList<string>>(new Dictionary<string, IReadOnlyList<string>>());
 
@@ -47,19 +48,20 @@ namespace Google.Apis.Auth.OAuth2
             Headers = headers ?? s_emptyHeaders;
         }
 
-        private AccessTokenWithHeaders(string token, string quotaProject = null)
-            : this (token,
-                  quotaProject == null ?
-                  null :
-                  new ReadOnlyDictionary<string, IReadOnlyList<string>>(
-                    new Dictionary<string, IReadOnlyList<string>>
-                    {
-                        {
-                            QuotaProjectHeaderName,
-                            new List<string> { quotaProject }.AsReadOnly()
-                        }
-                    }))
-        { }
+        private AccessTokenWithHeaders(string token, string quotaProject = null, string credentialType = null)
+        {
+            AccessToken = token;
+            var dict = new Dictionary<string, IReadOnlyList<string>>();
+            if (quotaProject != null)
+            {
+                dict[QuotaProjectHeaderName] = new List<string> { quotaProject }.AsReadOnly();
+            }
+            if (credentialType != null)
+            {
+                dict[ApiClientHeaderName] = new List<string> { $"cred-type/{credentialType}" }.AsReadOnly();
+            }
+            Headers = dict.Count > 0 ? new ReadOnlyDictionary<string, IReadOnlyList<string>>(dict) : s_emptyHeaders;
+        }
 
         /// <summary>
         /// An access token that can be used to authorize a request.
@@ -80,9 +82,16 @@ namespace Google.Apis.Auth.OAuth2
             requestHeaders.ThrowIfNull(nameof(requestHeaders));
             foreach (var header in Headers)
             {
+                if (header.Key == ApiClientHeaderName && requestHeaders.TryGetValues(header.Key, out var existingApiClientValues))
+                {
+                    string existing = string.Join(" ", existingApiClientValues);
+                    requestHeaders.Remove(header.Key);
+                    requestHeaders.Add(header.Key, existing + " " + string.Join(" ", header.Value));
+                    continue;
+                }
                 // In the case it's a single value header we will not add it if already present, just validate we match
                 // what's already there.
-                if (IsSingleValueHeader(header.Key) && requestHeaders.TryGetValues(header.Key, out var existingValues))
+                else if (IsSingleValueHeader(header.Key) && requestHeaders.TryGetValues(header.Key, out var existingValues))
                 {
                     ValidateSingleValueHeader(header.Key, existingValues, header.Value);
                     continue;
@@ -124,13 +133,18 @@ namespace Google.Apis.Auth.OAuth2
             public string QuotaProject { get; set; }
 
             /// <summary>
+            /// The credential type, e.g. "jwt". May be null.
+            /// </summary>
+            public string CredentialType { get; set; }
+
+            /// <summary>
             /// Builds and instance of <see cref="AccessTokenWithHeaders"/> with the given
             /// token and the value set on this builder.
             /// </summary>
             /// <param name="token">The token to build the <see cref="AccessTokenWithHeaders"/> for.</param>
             /// <returns>An <see cref="AccessTokenWithHeaders"/>.</returns>
             public AccessTokenWithHeaders Build(string token) =>
-                new AccessTokenWithHeaders(token, QuotaProject);
+                new AccessTokenWithHeaders(token, QuotaProject, CredentialType);
         }
     }
 }

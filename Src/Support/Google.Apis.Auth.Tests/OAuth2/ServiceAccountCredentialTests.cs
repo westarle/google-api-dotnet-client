@@ -40,6 +40,24 @@ namespace Google.Apis.Auth.Tests.OAuth2
         private static readonly DateTime UnixEpoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
         [Fact]
+        public async Task Intercepts_WithJwtCredentialType()
+        {
+            var initializer = new ServiceAccountCredential.Initializer("test@example.com")
+            {
+                UseJwtAccessWithScopes = true,
+                Clock = new MockClock(UnixEpoch)
+            }.FromPrivateKey(PrivateKey);
+            var credential = new ServiceAccountCredential(initializer);
+
+            HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, "https://example.com");
+            await credential.InterceptAsync(request, System.Threading.CancellationToken.None);
+
+            Assert.True(request.Headers.TryGetValues("x-goog-api-client", out var values));
+            string clientHeader = string.Join(" ", values);
+            Assert.Contains("cred-type/jwt", clientHeader);
+        }
+
+        [Fact]
         public void Default_RecommendedRetryPolicy()
         {
             var mockFactory = new MockHttpClientFactory(new FetchesTokenMessageHandler());
