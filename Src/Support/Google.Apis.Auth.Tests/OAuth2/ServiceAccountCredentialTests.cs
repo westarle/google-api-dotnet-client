@@ -40,6 +40,16 @@ namespace Google.Apis.Auth.Tests.OAuth2
         private static readonly DateTime UnixEpoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
         [Fact]
+        public async Task GetAccessTokenForRequestAsync_NoScopesNoAudience_Throws()
+        {
+            var credential = new ServiceAccountCredential(new ServiceAccountCredential.Initializer("test@example.com")
+                .FromPrivateKey(PrivateKey));
+            
+            var ex = await Assert.ThrowsAsync<GoogleApiException>(() => credential.GetAccessTokenForRequestAsync(null, System.Threading.CancellationToken.None));
+            Assert.Contains("valid authUri and/or OAuth scope is required", ex.Message);
+        }
+
+        [Fact]
         public void Default_RecommendedRetryPolicy()
         {
             var mockFactory = new MockHttpClientFactory(new FetchesTokenMessageHandler());
