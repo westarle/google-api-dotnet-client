@@ -1,4 +1,4 @@
-﻿/*
+/*
 Copyright 2015 Google Inc
 
 Licensed under the Apache License, Version 2.0 (the "License");
@@ -428,6 +428,31 @@ namespace Google.Apis.Auth.Tests.OAuth2
             credentialProvider.SetEnvironmentVariable(CredentialEnvironmentVariable, brokenCredentialFileName);
             var exception = await Assert.ThrowsAsync<InvalidOperationException>(credentialProvider.GetDefaultCredentialAsync);
             Assert.Contains("Error reading credential file from location", exception.Message);
+        }
+
+        #endregion
+
+        #region Additional Parity Tests
+
+        [Fact]
+        public async Task GetDefaultCredential_QuotaProjectFromEnvVarPriority()
+        {
+            credentialProvider.SetEnvironmentVariable(CredentialEnvironmentVariable, ServiceAccountCredentialFullFileName);
+
+            string originalQuotaProject = Environment.GetEnvironmentVariable(GoogleAuthConsts.QuotaProjectEnvironmentVariable);
+            try
+            {
+                Environment.SetEnvironmentVariable(GoogleAuthConsts.QuotaProjectEnvironmentVariable, "ENV_QUOTA_PROJECT_ID");
+
+                var credential = await credentialProvider.GetDefaultCredentialAsync();
+                var sa = Assert.IsType<ServiceAccountCredential>(credential.UnderlyingCredential);
+
+                Assert.Equal("ENV_QUOTA_PROJECT_ID", sa.QuotaProject);
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable(GoogleAuthConsts.QuotaProjectEnvironmentVariable, originalQuotaProject);
+            }
         }
 
         #endregion
