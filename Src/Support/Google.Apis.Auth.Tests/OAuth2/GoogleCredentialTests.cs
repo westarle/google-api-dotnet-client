@@ -1,4 +1,4 @@
-﻿/*
+/*
 Copyright 2015 Google Inc
 
 Licensed under the Apache License, Version 2.0 (the "License");
@@ -397,6 +397,22 @@ ZUp8AsbVqF6rbLiiUfJMo2btGclQu4DEVyS+ymFA65tXDLUuR9EDqJYdqHNZJ5B8
             var credential = CredentialFactory.FromJson<ServiceAccountCredential>(FakeServiceAccountCredentialFileContents).ToGoogleCredential();
             Assert.IsType<ServiceAccountCredential>(credential.UnderlyingCredential);
             Assert.True(credential.IsCreateScopedRequired);
+        }
+
+        [Fact]
+        public void FromJson_ServiceAccountCredential_MissingEmail_Throws()
+        {
+            string json = FakeServiceAccountCredentialFileContents.Replace(@"""client_email"": ""CLIENT_EMAIL"",", "");
+            var ex = Assert.Throws<InvalidOperationException>(() => CredentialFactory.FromJson<ServiceAccountCredential>(json).ToGoogleCredential());
+            Assert.Contains("JSON data does not represent a valid service account credential.", ex.Message);
+        }
+
+        [Fact]
+        public void FromJson_ServiceAccountCredential_MissingPrivateKey_Throws()
+        {
+            string json = FakeServiceAccountCredentialFileContents.Replace(@"""private_key""", @"""missing_key""");
+            var ex = Assert.Throws<InvalidOperationException>(() => CredentialFactory.FromJson<ServiceAccountCredential>(json).ToGoogleCredential());
+            Assert.Contains("JSON data does not represent a valid service account credential.", ex.Message);
         }
 
         [Fact]
