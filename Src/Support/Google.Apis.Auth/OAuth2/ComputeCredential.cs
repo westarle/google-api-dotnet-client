@@ -1,4 +1,4 @@
-﻿/*
+/*
 Copyright 2014 Google Inc
 
 Licensed under the Apache License, Version 2.0 (the "License");
@@ -322,6 +322,8 @@ namespace Google.Apis.Auth.OAuth2
             return HttpClientFactory.CreateHttpClient(httpClientArgs);
         }
 
+        internal static bool? IsRunningOnComputeEngineOverrideForTesting { get; set; }
+
         /// <summary>
         /// Detects if application is running on Google Compute Engine. This is achieved by attempting to contact
         /// GCE metadata server, that is only available on GCE. The check is only performed the first time you
@@ -329,6 +331,10 @@ namespace Google.Apis.Auth.OAuth2
         /// </summary>
         public static Task<bool> IsRunningOnComputeEngine()
         {
+            if (IsRunningOnComputeEngineOverrideForTesting.HasValue)
+            {
+                return Task.FromResult(IsRunningOnComputeEngineOverrideForTesting.Value);
+            }
             return isRunningOnComputeEngineCache.Value;
         }
 
