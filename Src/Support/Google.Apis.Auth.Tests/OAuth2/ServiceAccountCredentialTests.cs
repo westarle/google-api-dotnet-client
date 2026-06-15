@@ -429,6 +429,25 @@ ZUp8AsbVqF6rbLiiUfJMo2btGclQu4DEVyS+ymFA65tXDLUuR9EDqJYdqHNZJ5B8
 
             var token = await cred.GetAccessTokenForRequestAsync("uri0");
             Assert.Equal("a", token);
+
+            // Assert the outgoing token exchange request claims.
+            Assert.NotNull(handler.LatestRequestContent);
+            var requestParams = handler.LatestRequestContent.Split('&')
+                .Select(p => p.Split('='))
+                .ToDictionary(parts => Uri.UnescapeDataString(parts[0]), parts => Uri.UnescapeDataString(parts[1]));
+
+            Assert.Equal("urn:ietf:params:oauth:grant-type:jwt-bearer", requestParams["grant_type"]);
+
+            var assertion = requestParams["assertion"];
+            var payload = SignedToken<Header, GoogleJsonWebSignature.Payload>.FromSignedToken(assertion).Payload;
+
+            Assert.Equal("some-id", payload.Issuer);
+            Assert.Equal(GoogleAuthConsts.OidcTokenUrl, payload.Audience);
+            Assert.Equal("user1", payload.Subject);
+
+            var expectedIat = (long)(clock.UtcNow - UnixEpoch).TotalSeconds;
+            Assert.Equal(expectedIat, payload.IssuedAtTimeSeconds);
+            Assert.Equal(expectedIat + 3600, payload.ExpirationTimeSeconds);
         }
 
         [Fact]
