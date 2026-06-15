@@ -1,4 +1,4 @@
-﻿/*
+/*
 Copyright 2018 Google LLC
 
 Licensed under the Apache License, Version 2.0 (the "License");
@@ -391,6 +391,97 @@ namespace Google.Apis.Auth.Tests.OAuth2
                     refreshCompletionSource.SetResult(true);
                 }
             }
+        }
+
+        [Theory, CombinatorialData]
+        public async Task ConcurrentRefreshesShareThrownError(
+            [CombinatorialValues(2, 3, 6, 11)] int concurrentRefreshCount)
+        {
+            var clock = new MockClock(new DateTime(2010, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+            var logger = new NullLogger();
+            int refreshFnCount = 0;
+            var delayTask = new TaskCompletionSource<int>();
+            TokenRefreshManager trm = null;
+            trm = new TokenRefreshManager(async ct =>
+            {
+                await delayTask.Task;
+                Interlocked.Increment(ref refreshFnCount);
+                throw new Exception("Custom refresh failure");
+            }, clock, logger);
+
+            var tokenTasks = new Task<string>[concurrentRefreshCount];
+            for (int i = 0; i < concurrentRefreshCount; i++)
+            {
+                tokenTasks[i] = trm.GetAccessTokenForRequestAsync(CancellationToken.None);
+            }
+            delayTask.SetResult(0);
+
+            var exceptions = await Task.WhenAll(tokenTasks.Select(async t =>
+            {
+                try
+                {
+                    await t;
+                    return null;
+                }
+                catch (Exception ex)
+                {
+                    return ex;
+                }
+            }));
+
+            Assert.Equal(concurrentRefreshCount, exceptions.Length);
+            foreach (var ex in exceptions)
+            {
+                Assert.NotNull(ex);
+                Assert.Equal("Custom refresh failure", ex.Message);
+            }
+            Assert.Equal(1, refreshFnCount);
+        }
+
+        [Theory, CombinatorialData]
+        public async Task ConcurrentRefreshesShareFailedRefreshError(
+            [CombinatorialValues(2, 3, 6, 11)] int concurrentRefreshCount)
+        {
+            var clock = new MockClock(new DateTime(2010, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+            var logger = new NullLogger();
+            int refreshFnCount = 0;
+            var delayTask = new TaskCompletionSource<int>();
+            TokenRefreshManager trm = null;
+            trm = new TokenRefreshManager(async ct =>
+            {
+                await delayTask.Task;
+                Interlocked.Increment(ref refreshFnCount);
+                return false;
+            }, clock, logger);
+
+            var tokenTasks = new Task<string>[concurrentRefreshCount];
+            for (int i = 0; i < concurrentRefreshCount; i++)
+            {
+                tokenTasks[i] = trm.GetAccessTokenForRequestAsync(CancellationToken.None);
+            }
+            delayTask.SetResult(0);
+
+            var exceptions = await Task.WhenAll(tokenTasks.Select(async t =>
+            {
+                try
+                {
+                    await t;
+                    return null;
+                }
+                catch (Exception ex)
+                {
+                    return ex;
+                }
+            }));
+
+            Assert.Equal(concurrentRefreshCount, exceptions.Length);
+            foreach (var ex in exceptions)
+            {
+                Assert.NotNull(ex);
+                Assert.IsType<InvalidOperationException>(ex);
+                Assert.Contains("refresh error, refresh error, refresh error", ex.Message);
+            }
+            Assert.Equal(3, refreshFnCount);
         }
     }
 }
