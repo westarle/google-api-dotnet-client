@@ -1,4 +1,4 @@
-﻿/*
+/*
 Copyright 2015 Google Inc
 
 Licensed under the Apache License, Version 2.0 (the "License");
@@ -428,6 +428,28 @@ namespace Google.Apis.Auth.Tests.OAuth2
             credentialProvider.SetEnvironmentVariable(CredentialEnvironmentVariable, brokenCredentialFileName);
             var exception = await Assert.ThrowsAsync<InvalidOperationException>(credentialProvider.GetDefaultCredentialAsync);
             Assert.Contains("Error reading credential file from location", exception.Message);
+        }
+
+        #endregion
+
+        #region Additional Parity Tests
+
+        [Fact]
+        public async Task GetDefaultCredential_MissingHomeAndAppData()
+        {
+            credentialProvider.SetEnvironmentVariable("HOME", null);
+            credentialProvider.SetEnvironmentVariable("APPDATA", null);
+
+            ComputeCredential.IsRunningOnComputeEngineOverrideForTesting = false;
+            try
+            {
+                var exception = await Assert.ThrowsAsync<InvalidOperationException>(credentialProvider.GetDefaultCredentialAsync);
+                Assert.Contains("Your default credentials were not found", exception.Message);
+            }
+            finally
+            {
+                ComputeCredential.IsRunningOnComputeEngineOverrideForTesting = null;
+            }
         }
 
         #endregion
