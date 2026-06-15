@@ -140,6 +140,50 @@ namespace Google.Apis.Auth.Tests.OAuth2
                 new ImpersonatedCredential.Initializer("principal")));
 
         [Fact]
+        public async Task SourceCredential_ServiceAccount_UseJwtAccessWithScopes()
+        {
+            bool requestValidated = false;
+            var messageHandler = new FakeHttpMessageHandler(
+                HttpStatusCode.OK,
+                NewtonsoftJsonSerializer.Instance.Serialize(new { accessToken = "impersonated_token", expireTime = "2020-05-13T16:00:00Z" }),
+                request =>
+                {
+                    Assert.NotNull(request.Headers.Authorization);
+                    Assert.Equal("Bearer", request.Headers.Authorization.Scheme);
+                    var token = request.Headers.Authorization.Parameter;
+                    
+                    var parts = token.Split('.');
+                    Assert.Equal(3, parts.Length); // Assert it's a JWT.
+                    
+                    var payloadStr = TokenEncodingHelpers.Base64UrlToString(parts[1]);
+                    var payload = NewtonsoftJsonSerializer.Instance.Deserialize<JsonWebSignature.Payload>(payloadStr);
+                    Assert.Equal("test@example.com", payload.Issuer);
+                    
+                    requestValidated = true;
+                });
+
+            var sourceInitializer = new ServiceAccountCredential.Initializer("test@example.com")
+            {
+                UseJwtAccessWithScopes = true,
+                Clock = _clock
+            }.FromPrivateKey(ServiceAccountCredentialTests.PrivateKey);
+            var sourceCredential = GoogleCredential.FromServiceAccountCredential(new ServiceAccountCredential(sourceInitializer));
+
+            var initializer = new ImpersonatedCredential.Initializer("principal")
+            {
+                Scopes = new string[] { "scope" },
+                Clock = _clock,
+                HttpClientFactory = new MockHttpClientFactory(messageHandler)
+            };
+
+            var impersonatedCredential = ImpersonatedCredential.Create(sourceCredential, initializer);
+
+            var token = await ((ITokenAccess)impersonatedCredential).GetAccessTokenForRequestAsync();
+            Assert.Equal("impersonated_token", token);
+            Assert.True(requestValidated);
+        }
+
+        [Fact]
         public void WithHttpClientFactory()
         {
             var credential = ImpersonatedCredential.Create(CreateSourceCredential(), new ImpersonatedCredential.Initializer("principal"));
