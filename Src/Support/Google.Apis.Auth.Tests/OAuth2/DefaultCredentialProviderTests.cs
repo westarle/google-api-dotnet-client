@@ -1,4 +1,4 @@
-﻿/*
+/*
 Copyright 2015 Google Inc
 
 Licensed under the Apache License, Version 2.0 (the "License");
@@ -428,6 +428,30 @@ namespace Google.Apis.Auth.Tests.OAuth2
             credentialProvider.SetEnvironmentVariable(CredentialEnvironmentVariable, brokenCredentialFileName);
             var exception = await Assert.ThrowsAsync<InvalidOperationException>(credentialProvider.GetDefaultCredentialAsync);
             Assert.Contains("Error reading credential file from location", exception.Message);
+        }
+
+        #endregion
+
+        #region Additional Parity Tests
+
+        [Fact]
+        public void ComputeCredential_MetadataServerUrlOverride()
+        {
+            string originalHost = Environment.GetEnvironmentVariable("GCE_METADATA_HOST");
+            try
+            {
+                Environment.SetEnvironmentVariable("GCE_METADATA_HOST", "my-custom-metadata-host");
+
+                Assert.Equal("http://my-custom-metadata-host", GoogleAuthConsts.EffectiveMetadataServerUrl);
+                Assert.Equal("http://my-custom-metadata-host/computeMetadata/v1/instance/service-accounts/default/token", GoogleAuthConsts.EffectiveComputeTokenUrl);
+
+                var credential = new ComputeCredential();
+                Assert.Equal("http://my-custom-metadata-host/computeMetadata/v1/instance/service-accounts/default/token", credential.TokenServerUrl);
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("GCE_METADATA_HOST", originalHost);
+            }
         }
 
         #endregion
