@@ -1,4 +1,4 @@
-﻿/*
+/*
 Copyright 2015 Google Inc
 
 Licensed under the Apache License, Version 2.0 (the "License");
@@ -397,6 +397,16 @@ ZUp8AsbVqF6rbLiiUfJMo2btGclQu4DEVyS+ymFA65tXDLUuR9EDqJYdqHNZJ5B8
             var credential = CredentialFactory.FromJson<ServiceAccountCredential>(FakeServiceAccountCredentialFileContents).ToGoogleCredential();
             Assert.IsType<ServiceAccountCredential>(credential.UnderlyingCredential);
             Assert.True(credential.IsCreateScopedRequired);
+        }
+
+        [Theory]
+        [InlineData("-----BEGIN PRIVATE KEY-----\nNOT_A_VALID_KEY\n-----END PRIVATE KEY-----")] // Invalid Base64
+        [InlineData("-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----")] // Invalid ASN1
+        [InlineData("NOT_EVEN_A_KEY")] // Missing headers
+        public void FromJson_ServiceAccountCredential_MalformedPrivateKey(string privateKey)
+        {
+            var json = $"{{\"client_email\": \"CLIENT_EMAIL\", \"private_key\": \"{privateKey.Replace("\n", "\\n")}\", \"type\": \"service_account\"}}";
+            Assert.ThrowsAny<Exception>(() => CredentialFactory.FromJson<ServiceAccountCredential>(json));
         }
 
         [Fact]
